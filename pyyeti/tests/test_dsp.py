@@ -63,6 +63,24 @@ def test_resample():
     assert lcc[50] > lcc[10]
 
 
+def test_resample_time_partial_step():
+    # The time step must be the original one times q/p, even if
+    # len(data) * p / q is not an integer:
+    sr = 1000
+    t = 5.0 + np.arange(1001) / sr
+    d = np.sin(2 * np.pi * 3 * t)
+
+    dn, tdn = dsp.resample(d, 1, 10, t=t)
+    assert np.allclose(tdn, t[::10])
+    # the data must match the sine at the returned times:
+    pv = slice(12, -12)
+    assert np.allclose(dn[pv], np.sin(2 * np.pi * 3 * tdn[pv]), atol=1e-4)
+
+    d2, t2 = dsp.resample(d, 4, 10, t=t)
+    assert len(d2) == len(t2) == 401
+    assert np.allclose(np.diff(t2), 2.5 / sr)
+
+
 def test_exclusive_sgfilter():
     with pytest.raises(ValueError):
         dsp.exclusive_sgfilter([1, 2, 3, 4, 5, 6, 7, 8], 5, "badoption")
